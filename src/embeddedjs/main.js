@@ -1,0 +1,272 @@
+import Poco from "commodetto/Poco";
+import Battery from "embedded:sensor/Battery";
+import Message from "pebble/message";
+
+const render = new Poco(screen);
+
+const navy = render.makeColor(7, 26, 53);
+const red = render.makeColor(210, 38, 48);
+const white = render.makeColor(255, 255, 255);
+const gray = render.makeColor(170, 180, 195);
+const dimGray = render.makeColor(110, 120, 135);
+const green = render.makeColor(80, 200, 100);
+const panel = render.makeColor(18, 44, 86);
+
+// const font = new render.Font("Bitham-Bold", 42);
+const font = new render.Font("Roboto-Bold", 49);
+const headerFont = new render.Font("Gothic-Bold", 24);
+const bottomFont = new render.Font("Gothic-Bold", 24);
+const bottomFontSmall = new render.Font("Gothic-Bold", 18);
+const tinyFont = new render.Font("Gothic-Bold", 14);
+
+
+const months = [
+	"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+"JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+];
+
+const weekdays = [
+	"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"
+];
+
+let batteryPercent = 100;
+let batteryCharging = false;
+let bottomText = "LOADING";
+let contextText = "LOADING";
+let clock24 = false;
+let gameState = "none";
+let wasScore = 0;
+let oppScore = 0;
+let oppName = "";
+
+const battery = new Battery({
+	onSample() {
+		const sample = this.sample();
+		batteryPercent = sample.percent;
+		batteryCharging = !!sample.charging;
+		draw();
+	}
+});
+const firstSample = battery.sample();
+batteryPercent = firstSample.percent;
+batteryCharging = !!firstSample.charging;
+
+let stale = false;
+let phoneConnected = true;
+let writable = false;
+let refreshWanted = false;
+
+function requestRefresh() {
+	if (!writable) {
+		refreshWanted = true;
+		return;
+	}
+	refreshWanted = false;
+	try {
+		message.write(new Map([["REFRESH_NOW", 1]]));
+	} catch (e) {
+		console.log("refresh request failed: " + e);
+	}
+}
+
+const message = new Message({
+	keys: ["GAME_STATE", "WAS_SCORE", "OPP_SCORE", "OPPONENT", "GAME_DETAIL", "IS_HOME", "CONTEXT", "STALE", "RECORDS", "CLOCK_FORMAT", "REFRESH_NOW"],
+	onReadable() {
+		const msg = this.read();
+		const state = msg.get("GAME_STATE");
+		const was = msg.get("WAS_SCORE");
+		const opp = msg.get("OPP_SCORE");
+		const opponent = msg.get("OPPONENT");
+		const isHome = msg.get("IS_HOME");
+		const context = msg.get("CONTEXT");
+
+		stale = !!msg.get("STALE");
+
+		gameState = state;
+		wasScore = was;
+		oppScore = opp;
+		oppName = opponent;
+
+		const clockFormat = msg.get("CLOCK_FORMAT");
+		if (clockFormat !== undefined) clock24 = (clockFormat === 24);
+		// const records = msg.get("RECORDS");
+		// recordsText = (state === "scheduled" && records && records !== " ") ? records : "";
+
+		if (state === "live" || state === "final") {
+			bottomText = "WSH " + was + "-" + opp + " " + opponent;
+		} else if (state === "scheduled") {
+			const records = msg.get("RECORDS");
+			let text = "WSH " + (isHome ? "vs" : "@") + " " + opponent;
+			if (records && records.indexOf("|") !== -1) {
+				const parts = records.split("|");
+				text = "(" + parts[0] + ") " + text + " (" + parts[1] + ")";
+			}
+			bottomText = text;
+		} else {
+			bottomText = "NO GAME";
+		}
+
+		contextText = context ? context : "";
+		console.log("state=" + state + " context=[" + context + "] stale=" + stale);
+		draw();
+	},
+	onWritable() {
+		writable = true;
+		if (refreshWanted) requestRefresh();
+	},
+	onSuspend() {
+		writable = false;
+	}
+});
+
+function connectionChanged() {
+	phoneConnected = !!watch.connected.app;
+	if (phoneConnected && watch.connected.pebblekit) requestRefresh();
+	draw();
+}
+watch.addEventListener("connected", connectionChanged);
+phoneConnected = !!watch.connected.app;
+
+
+function drawDivider(y) {
+	render.fillRectangle(red, 4, y, render.width - 8, 3);
+	render.fillRectangle(white, 4, y + 4, render.width - 8, 1);
+}
+
+function draw() {
+	const now = new Date();
+
+	const hours = now.getHours();
+	const mins = now.getMinutes();
+	const mm = mins < 10 ? "0" + mins : "" + mins;
+	let time;
+	let ampm = "";
+
+	if (clock24) {
+		time = (hours < 10 ? "0" + hours : "" + hours) + ":" + mm;
+	} else {
+		const h12 = hours % 12 === 0 ? 12 : hours % 12;
+		time = h12 + ":" + mm;
+		ampm = hours < 12 ? "AM" : "PM";
+	}
+
+	const date =
+	weekdays[now.getDay()] + " " +
+	months[now.getMonth()] + " " +
+	String(now.getDate());
+
+	const batteryText = batteryPercent + "%" + (batteryCharging ? "+" : "");
+	const batteryColor = batteryCharging ? green : (batteryPercent <= 20 ? red : white);
+
+	const timeWidth = render.getTextWidth(time, font);
+	const ampmWidth = ampm ? render.getTextWidth(ampm, bottomFontSmall) : 0;
+	const ampmGap = ampm ? 4 : 0;
+	const clockWidth = timeWidth + ampmGap + ampmWidth;
+	const batteryWidth = render.getTextWidth(batteryText, headerFont);
+
+	let bFont = bottomFont;
+	if (render.getTextWidth(bottomText, bFont) > render.width - 8) bFont = bottomFontSmall;
+	if (render.getTextWidth(bottomText, bFont) > render.width - 8) bFont = tinyFont;
+
+	const bottomWidth = render.getTextWidth(bottomText, bFont);
+
+	const dim = !phoneConnected || stale;
+	let shownContext = contextText;
+	let contextColor = gray;
+	if (!phoneConnected) {
+		shownContext = "NO PHONE";
+		contextColor = red;
+	} else if (stale) {
+		shownContext = "OLD DATA";
+		contextColor = red;
+	} else if (gameState === "final") {
+		contextColor = wasScore > oppScore ? green : (wasScore < oppScore ? red : gray);
+	}
+
+	const contextWidth = render.getTextWidth(shownContext, bottomFontSmall);
+
+	// Layout, working up from the bottom
+	const bottomY = render.height - bottomFont.height - 6;
+	const contextY = bottomY - bottomFontSmall.height - 2;
+	const dividerY = contextY - 14;
+
+	render.begin();
+
+	render.fillRectangle(navy, 0, 0, render.width, render.height);
+
+	// Header
+	render.drawText(date, headerFont, white, 4, 4);
+	// render.drawText(batteryText, headerFont, white, render.width - batteryWidth - 4, 4);
+	render.drawText(batteryText, headerFont, batteryColor, render.width - batteryWidth - 4, 4);
+	// render.fillRectangle(red, 4, headerFont.height + 8, render.width - 8, 2);
+	drawDivider(headerFont.height + 8);
+
+	// Time, centered between the two red lines
+	const areaTop = headerFont.height + 16;
+	const areaBottom = dividerY;
+	const clockX = Math.round((render.width - clockWidth) / 2);
+	const clockY = Math.round(areaTop + (areaBottom - areaTop - font.height) / 2);
+
+	render.drawText(time, font, white, clockX, clockY);
+
+	if (ampm) {
+		render.drawText(
+			ampm,
+			bottomFontSmall,
+			white,
+			clockX + timeWidth + ampmGap,
+			clockY + font.height - bottomFontSmall.height - 10
+		);
+	}
+
+	// Bottom section
+	// render.fillRectangle(red, 4, dividerY, render.width - 8, 2);
+	drawDivider(dividerY);
+	const panelTop = dividerY + 9;
+	render.drawRoundRect(4, panelTop, render.width - 8, render.height - panelTop - 2, panel, 8);
+
+	render.drawText(
+		shownContext,
+		bottomFontSmall,
+		contextColor,
+		Math.round((render.width - contextWidth) / 2),
+					contextY
+	);
+
+	const baseColor = dim ? dimGray : white;
+	const scoreY = bottomY + Math.round((bottomFont.height - bFont.height) / 2);
+
+	if (gameState === "live" || gameState === "final") {
+		const inPlay = gameState === "live";
+		const wasColor = dim ? dimGray : ((inPlay && wasScore < oppScore) ? gray : white);
+		const oppColor = dim ? dimGray : ((inPlay && oppScore < wasScore) ? gray : white);
+		const parts = [
+			["WSH ", baseColor],
+			[String(wasScore), wasColor],
+			["-", baseColor],
+			[String(oppScore), oppColor],
+			[" " + oppName, baseColor]
+		];
+		let x = Math.round((render.width - bottomWidth) / 2);
+
+		for (let i = 0; i < parts.length; i++) {
+			render.drawText(parts[i][0], bFont, parts[i][1], x, scoreY);
+			x += render.getTextWidth(parts[i][0], bFont);
+		}
+	} else {
+		render.drawText(
+			bottomText,
+			bFont,
+			baseColor,
+			Math.round((render.width - bottomWidth) / 2),
+						scoreY
+		);
+	}
+
+
+
+	render.end();
+}
+
+watch.addEventListener("minutechange", draw);
+draw();

@@ -1,0 +1,46 @@
+{
+  "name": "wizards-watchface",
+  "author": "MakeAwesomeHappen",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {
+    "@moddable/pebbleproxy": "^0.2.0",
+    "@rebble/clay": "^1.1.0"
+  },
+  "pebble": {
+    "displayName": "wizards-watchface",
+    "uuid": "6e16dae9-de6a-4541-b383-df4333562cd8",
+    "projectType": "moddable",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "messageKeys": [
+      "GAME_STATE",
+      "WAS_SCORE",
+      "OPP_SCORE",
+      "OPPONENT",
+      "GAME_DETAIL",
+      "IS_HOME",
+      "CONTEXT",
+      "STALE",
+      "RECORDS",
+      "CLOCK_FORMAT",
+      "REFRESH_NOW",
+      "REFRESH_MODE",
+      "INTERVAL_MIN"
+    ],
+    "resources": {
+      "media": []
+    },
+    "capabilities": [ "configurable" ]
+  }
+}
