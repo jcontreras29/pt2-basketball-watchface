@@ -1,0 +1,493 @@
+{
+	"compilerOptions": {
+		"rootDir": "/home/jojobear/Pebble/wizards-watchface/src/embeddedjs",
+		"forceConsistentCasingInFileNames": true,
+		"module": "preserve",
+		"resolveJsonModule": true,
+		"outDir": "/home/jojobear/Pebble/wizards-watchface/build/mods/gabbro/mcrun/tmp/pebble/release/embeddedjs/files",
+		"paths": {
+			"ChatAudioIO": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ChatAudioIO"
+			],
+			"Resource": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/Resource"
+			],
+			"base64": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/base64"
+			],
+			"console": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/console"
+			],
+			"crc": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/crc"
+			],
+			"crypt": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/crypt"
+			],
+			"debug": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/debug"
+			],
+			"deepEqual": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/deepEqual"
+			],
+			"deflate": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/deflate"
+			],
+			"display": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/display"
+			],
+			"dns": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/dns"
+			],
+			"easing": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/easing"
+			],
+			"file": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/file"
+			],
+			"flash": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/flash"
+			],
+			"global": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/global"
+			],
+			"hex": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/hex"
+			],
+			"http": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/http"
+			],
+			"inflate": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/inflate"
+			],
+			"instrumentation": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/instrumentation"
+			],
+			"mcpack": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/mcpack"
+			],
+			"mdns": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/mdns"
+			],
+			"modules": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/modules"
+			],
+			"neopixel": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/neopixel"
+			],
+			"neostrand": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/neostrand"
+			],
+			"net": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/net"
+			],
+			"ping": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ping"
+			],
+			"preference": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/preference"
+			],
+			"qrcode": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/qrcode"
+			],
+			"securesocket": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/securesocket"
+			],
+			"sntp": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/sntp"
+			],
+			"socket": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/socket"
+			],
+			"telnet": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/telnet"
+			],
+			"time": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/time"
+			],
+			"timer": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/timer"
+			],
+			"uuid": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/uuid"
+			],
+			"websocket": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/websocket"
+			],
+			"wifi": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/wifi"
+			],
+			"zip": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/zip"
+			],
+			"bleclient": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ble/bleclient"
+			],
+			"bleserver": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ble/bleserver"
+			],
+			"btutils": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ble/btutils"
+			],
+			"connection": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ble/connection"
+			],
+			"gap": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ble/gap"
+			],
+			"gatt": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ble/gatt"
+			],
+			"hidclient": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ble/hidclient"
+			],
+			"index": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ble/index"
+			],
+			"sm": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/ble/sm"
+			],
+			"commodetto/Bitmap": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/Bitmap"
+			],
+			"commodetto/BufferOut": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/BufferOut"
+			],
+			"commodetto/Convert": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/Convert"
+			],
+			"commodetto/PixelsOut": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/PixelsOut"
+			],
+			"commodetto/Poco": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/Poco"
+			],
+			"commodetto/ReadGIF": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/ReadGIF"
+			],
+			"commodetto/ReadPNG": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/ReadPNG"
+			],
+			"commodetto/index": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/index"
+			],
+			"commodetto/loadJPEG": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/loadJPEG"
+			],
+			"commodetto/outline": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/outline"
+			],
+			"commodetto/parseBMF": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/parseBMF"
+			],
+			"commodetto/parseBMP": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/parseBMP"
+			],
+			"commodetto/parseNFNT": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/parseNFNT"
+			],
+			"commodetto/parseRLE": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/parseRLE"
+			],
+			"commodetto/readJPEG": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/readJPEG"
+			],
+			"commodetto/readStream": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/commodetto/readStream"
+			],
+			"dns/index": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/dns/index"
+			],
+			"dns/parser": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/dns/parser"
+			],
+			"dns/serializer": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/dns/serializer"
+			],
+			"dns/server": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/dns/server"
+			],
+			"mc/config": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/mc/config"
+			],
+			"mc/ffi": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/mc/ffi"
+			],
+			"mc/index": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/mc/index"
+			],
+			"mod/config": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/mod/config"
+			],
+			"mod/index": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/mod/index"
+			],
+			"pins/analog": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pins/analog"
+			],
+			"pins/audioin": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pins/audioin"
+			],
+			"pins/audioout": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pins/audioout"
+			],
+			"pins/digital": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pins/digital"
+			],
+			"pins/i2c": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pins/i2c"
+			],
+			"pins/index": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pins/index"
+			],
+			"pins/pwm": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pins/pwm"
+			],
+			"pins/rmt": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pins/rmt"
+			],
+			"pins/servo": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pins/servo"
+			],
+			"pins/smbus": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pins/smbus"
+			],
+			"piu/CombTransition": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/CombTransition"
+			],
+			"piu/ImageBuffer": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/ImageBuffer"
+			],
+			"piu/MC-types": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/MC-types"
+			],
+			"piu/MC": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/MC"
+			],
+			"piu/QRCode": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/QRCode"
+			],
+			"piu/Sound": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/Sound"
+			],
+			"piu/Timeline": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/Timeline"
+			],
+			"piu/WipeTransition": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/WipeTransition"
+			],
+			"piu/index": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/index"
+			],
+			"piu/shape": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/shape"
+			],
+			"text/decoder": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/text/decoder"
+			],
+			"text/encoder": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/text/encoder"
+			],
+			"text/index": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/text/index"
+			],
+			"embedded:io/_common": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/_common"
+			],
+			"embedded:io/analog": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/analog"
+			],
+			"embedded:io/digital": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/digital"
+			],
+			"embedded:io/digitalbank": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/digitalbank"
+			],
+			"embedded:io/i2c": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/i2c"
+			],
+			"embedded:io/index": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/index"
+			],
+			"embedded:io/pulsecount": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/pulsecount"
+			],
+			"embedded:io/pwm": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/pwm"
+			],
+			"embedded:io/serial": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/serial"
+			],
+			"embedded:io/smbus": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/smbus"
+			],
+			"embedded:io/spi": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/spi"
+			],
+			"embedded:io/system": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/system"
+			],
+			"embedded:io/audio/in": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/audio/in"
+			],
+			"embedded:io/audio/out": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/audio/out"
+			],
+			"embedded:io/bluetoothle/_common": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/ble/_common"
+			],
+			"embedded:io/bluetoothle/central": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/ble/central"
+			],
+			"embedded:io/bluetoothle/peripheral": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/ble/peripheral"
+			],
+			"embedded:io/crypt/digest": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/crypt/digest"
+			],
+			"embedded:io/socket/listener": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/socket/listener"
+			],
+			"embedded:io/socket/tcp": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/socket/tcp"
+			],
+			"embedded:io/socket/udp": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_io/socket/udp"
+			],
+			"embedded:network/http/client": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_network/http/client"
+			],
+			"embedded:network/http/server": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_network/http/server"
+			],
+			"embedded:network/mqtt/client": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_network/mqtt/client"
+			],
+			"embedded:network/websocket/client": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_network/websocket/client"
+			],
+			"embedded:network/dns/resolver/udp": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_network/dns/resolver/udp"
+			],
+			"embedded:network/interface/ethernet": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_network/interface/ethernet"
+			],
+			"embedded:network/interface/wifi": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_network/interface/wifi"
+			],
+			"embedded:network/ntp/client": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_network/ntp/client"
+			],
+			"embedded:network/dnssd": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_network/dnssd"
+			],
+			"embedded:network/mdns": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded_network/mdns"
+			],
+			"embedded:RTC": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded/RTC"
+			],
+			"embedded:display": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded/display"
+			],
+			"embedded:update": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded/update"
+			],
+			"embedded:storage/files": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded/storage/files"
+			],
+			"embedded:storage/flash": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded/storage/flash"
+			],
+			"embedded:storage/key-value": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/embedded/storage/key-value"
+			],
+			"mqtt/js": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/mqtt/js"
+			],
+			"headers": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/web/headers"
+			],
+			"fetch": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/web/fetch"
+			],
+			"structuredClone": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/web/structuredClone"
+			],
+			"url": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/web/url"
+			],
+			"webstorage": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/web/webstorage"
+			],
+			"web/eventsource": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/web/eventsource"
+			],
+			"web/websocket": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/web/websocket"
+			],
+			"worker": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/web/worker"
+			],
+			"embedded:sensor/Accelerometer": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/accelerometer"
+			],
+			"embedded:sensor/Battery": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/battery"
+			],
+			"embedded:sensor/Compass": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/compass"
+			],
+			"embedded:sensor/Location": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/location"
+			],
+			"embedded:provider/builtin": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/device"
+			],
+			"pebble/button": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/button"
+			],
+			"pebble/dictation": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/dictation"
+			],
+			"pebble/health": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/health"
+			],
+			"pebble/message": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/message"
+			],
+			"pebble/vibes": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/vibes"
+			],
+			"pebble/wakeup": [
+				"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/wakeup"
+			]
+		},
+		"lib": [
+			"es2025",
+			"esnext.disposable"
+		],
+		"sourceMap": true,
+		"target": "es2025",
+		"allowJs": true,
+		"checkJs": true,
+		"noEmit": true,
+		"strict": true,
+		"noImplicitAny": false,
+		"noImplicitThis": false,
+		"strictNullChecks": false,
+		"types": [
+			"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/global",
+			"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/piu",
+			"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/pebble/poco",
+			"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/easing",
+			"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/MC",
+			"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/piu/MC-types",
+			"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/xs/includes/xs",
+			"/home/jojobear/.local/share/pebble-sdk/SDKs/4.33.1/toolchain/moddable/typings/global"
+		]
+	},
+	"files": [
+		"/home/jojobear/Pebble/wizards-watchface/src/embeddedjs/main.js"
+	]
+}

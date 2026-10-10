@@ -1,0 +1,55 @@
+{
+    "displayName": "wizards-watchface",
+    "uuid": "6e16dae9-de6a-4541-b383-df4333562cd8",
+    "projectType": "moddable",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+        "emery",
+        "gabbro"
+    ],
+    "watchapp": {
+        "watchface": true
+    },
+    "messageKeys": {
+        "GAME_STATE": 10000,
+        "WAS_SCORE": 10001,
+        "OPP_SCORE": 10002,
+        "OPPONENT": 10003,
+        "GAME_DETAIL": 10004,
+        "IS_HOME": 10005,
+        "CONTEXT": 10006,
+        "STALE": 10007,
+        "RECORDS": 10008,
+        "CLOCK_FORMAT": 10009,
+        "REFRESH_NOW": 10010,
+        "REFRESH_MODE": 10011,
+        "INTERVAL_MIN": 10012
+    },
+    "resources": {
+        "media": []
+    },
+    "capabilities": [
+        "configurable"
+    ],
+    "name": "wizards-watchface",
+    "shortName": "wizards-watchface",
+    "longName": "wizards-watchface",
+    "versionLabel": "1.0.0",
+    "companyName": "MakeAwesomeHappen",
+    "appKeys": {
+        "GAME_STATE": 10000,
+        "WAS_SCORE": 10001,
+        "OPP_SCORE": 10002,
+        "OPPONENT": 10003,
+        "GAME_DETAIL": 10004,
+        "IS_HOME": 10005,
+        "CONTEXT": 10006,
+        "STALE": 10007,
+        "RECORDS": 10008,
+        "CLOCK_FORMAT": 10009,
+        "REFRESH_NOW": 10010,
+        "REFRESH_MODE": 10011,
+        "INTERVAL_MIN": 10012
+    }
+}
