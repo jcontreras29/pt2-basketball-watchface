@@ -55,15 +55,17 @@ let stale = false;
 let phoneConnected = true;
 let writable = false;
 let refreshWanted = false;
+let lastPingAt = 0;
+let lastMessageAt = Date.now();
 
-function requestRefresh() {
+function requestRefresh(kind) {
 	if (!writable) {
 		refreshWanted = true;
 		return;
 	}
 	refreshWanted = false;
 	try {
-		message.write(new Map([["REFRESH_NOW", 1]]));
+		message.write(new Map([["REFRESH_NOW", kind || 1]]));
 	} catch (e) {
 		console.log("refresh request failed: " + e);
 	}
@@ -81,6 +83,8 @@ const message = new Message({
 		const context = msg.get("CONTEXT");
 
 		stale = !!msg.get("STALE");
+
+		lastMessageAt = Date.now();
 
 		gameState = state;
 		wasScore = was;
@@ -170,13 +174,19 @@ function draw() {
 
 	const bottomWidth = render.getTextWidth(bottomText, bFont);
 
-	const dim = !phoneConnected || stale;
+	// const dim = !phoneConnected || stale;
+	const age = Date.now() - lastMessageAt;
+	const staleLimit = gameState === "live" ? 10 * 60 * 1000
+	: (gameState === "none" ? 4 * 24 * 60 * 60 * 1000 : 30 * 60 * 60 * 1000);
+	const isStale = stale || age > staleLimit;
+	const dim = !phoneConnected || isStale;
+
 	let shownContext = contextText;
 	let contextColor = gray;
 	if (!phoneConnected) {
 		shownContext = "NO PHONE";
 		contextColor = red;
-	} else if (stale) {
+	} else if (isStale) {
 		shownContext = "OLD DATA";
 		contextColor = red;
 	} else if (gameState === "final") {
@@ -268,5 +278,14 @@ function draw() {
 	render.end();
 }
 
-watch.addEventListener("minutechange", draw);
+watch.addEventListener("minutechange", () => {
+	draw();
+
+	const every = gameState === "live" ? 5 * 60 * 1000 : 30 * 60 * 1000;
+	if (phoneConnected && Date.now() - lastPingAt >= every - 5000) {
+		lastPingAt = Date.now();
+		console.log("safety ping to phone");
+		requestRefresh(2);
+	}
+});
 draw();

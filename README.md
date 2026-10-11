@@ -1,5 +1,4 @@
 # wizards-watchface
-soon to be basketball-watchface
 
 A Pebble Alloy project — embedded JavaScript on the watch, powered by Moddable
 XS, alongside C.
