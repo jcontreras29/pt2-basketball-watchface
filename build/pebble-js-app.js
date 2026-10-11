@@ -111,23 +111,29 @@
 	
 	  if (settings.CLOCK_FORMAT) localStorage.setItem("clockFormat", settings.CLOCK_FORMAT.value);
 	
-	  refresh();
+	  if (lastResult) {
+	    sendToWatch(lastResult);
+	    scheduleNextRefresh(lastResult);
+	  } else {
+	    refresh();
+	  }
 	});
 	
 	var SCOREBOARD_URL =
 	"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard";
 	
-	var LIVE_REFRESH_MS = 60 * 1000;
-	var SCHEDULE_REFRESH_MS = 30 * 60 * 1000;
+	  var LIVE_REFRESH_MS = 60 * 1000;
 	
-	var refreshTimer = null;
-	var lastResult = null;
-	var requestInProgress = false;
+	  var refreshTimer = null;
+	  var lastResult = null;
+	  var requestInProgress = false;
+	  var requestStartedAt = 0;
+	  var nextDueAt = 0;
 	
-	var SIX_HOURS = 6 * 60 * 60 * 1000;
-	var NINE_HOURS = 9 * 60 * 60 * 1000;
-	var WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-	var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+	  var SIX_HOURS = 6 * 60 * 60 * 1000;
+	  var NINE_HOURS = 9 * 60 * 60 * 1000;
+	  var WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+	  var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
 	"JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 	
 	function formatGameTime(date) {
@@ -193,18 +199,16 @@
 	  var competitors;
 	
 	  for (i = 0; i < events.length; i++) {
-	    if (!events[i].competitions ||
-	      !events[i].competitions.length) {
+	    if (!events[i].competitions || !events[i].competitions.length) {
 	      continue;
-	      }
+	    }
 	
-	      competitors = events[i].competitions[0].competitors || [];
+	    competitors = events[i].competitions[0].competitors || [];
 	
 	    for (j = 0; j < competitors.length; j++) {
-	      if (competitors[j].team &&
-	        competitors[j].team.abbreviation === "WSH") {
+	      if (competitors[j].team && competitors[j].team.abbreviation === "WSH") {
 	        return events[i];
-	        }
+	      }
 	    }
 	  }
 	
@@ -290,7 +294,11 @@
 	
 	function fetchDate(date, callback) {
 	  var xhr = new XMLHttpRequest();
-	  var url = SCOREBOARD_URL + "?dates=" + yyyymmdd(date);
+	  var key = typeof date === "string" ? date : yyyymmdd(date);
+	  var url = SCOREBOARD_URL + "?dates=" + key;
+	
+	  console.log("REQUEST " + key);
+	  localStorage.setItem("lastRequestAt", String(Date.now()));
 	
 	  xhr.open("GET", url, true);
 	  xhr.timeout = 15000;
@@ -324,24 +332,56 @@
 	  xhr.send();
 	}
 	
+	function finishFinal(result, callback, continueSearch) {
+	  var prior = loadStoredFinal();
+	  var startMs;
+	
+	  if (!prior || prior.eventId !== result.eventId) {
+	    startMs = new Date(result.eventDate).getTime();
+	    result.finalUntil = isNaN(startMs)
+	    ? Date.now() + SIX_HOURS
+	    : Math.min(Date.now() + SIX_HOURS, startMs + NINE_HOURS);
+	    localStorage.setItem("finalResult", JSON.stringify(result));
+	    prior = result;
+	  }
+	
+	  if (Date.now() < prior.finalUntil) {
+	    callback(null, prior);
+	  } else {
+	    continueSearch();
+	  }
+	}
+	
 	function getWizardsGame(callback) {
 	  var now = new Date();
-	  var offset = (lastResult && lastResult.state === "live") ? -1 : 0;
+	  var offset = 0;
 	  var stored = loadStoredFinal();
+	  var knownKey = localStorage.getItem("gameDateKey");
 	
 	  if (stored && Date.now() < stored.finalUntil) {
 	    callback(null, stored);
 	    return;
 	  }
 	
-	  function checkNextDate() {
+	  // The finished game's own date can't tell us about the next game
+	  if (stored && stored.dateKey && stored.dateKey === knownKey) knownKey = null;
+	
+	  function handle(result) {
+	    if (result.state === "live" || result.state === "scheduled") {
+	      localStorage.setItem("gameDateKey", result.dateKey);
+	      callback(null, result);
+	      return;
+	    }
+	
+	    finishFinal(result, callback, search);
+	  }
+	
+	  function search() {
 	    var date;
-	    var event;
-	    var result;
-	    var prior;
-	    var startMs;
+	    var key;
 	
 	    if (offset > 7) {
+	      localStorage.removeItem("gameDateKey");
 	      callback(null, {
 	        state: "none",
 	        wasScore: 0,
@@ -360,8 +400,18 @@
 	    date = new Date(now.getTime());
 	    date.setDate(now.getDate() + offset);
 	    offset++;
+	    key = yyyymmdd(date);
 	
-	    fetchDate(date, function (error, data) {
+	    // Skip days up to and including the finished game's day
+	    if (stored && stored.dateKey && key <= stored.dateKey) {
+	      search();
+	      return;
+	    }
+	
+	    fetchDate(key, function (error, data) {
+	      var event;
+	      var result;
+	
 	      if (error) {
 	        callback(error);
 	        return;
@@ -370,61 +420,96 @@
 	      event = findWizardsEvent(data);
 	
 	      if (!event) {
-	        checkNextDate();
+	        search();
 	        return;
 	      }
 	
 	      result = normalizeEvent(event);
 	
 	      if (!result) {
-	        checkNextDate();
+	        search();
 	        return;
 	      }
 	
-	      if (result.state === "live" || result.state === "scheduled") {
-	        callback(null, result);
-	        return;
-	      }
-	
-	      // Final game: show it for 6 hours, then move on to the next game
-	      prior = loadStoredFinal();
-	
-	      if (!prior || prior.eventId !== result.eventId) {
-	        startMs = new Date(result.eventDate).getTime();
-	        result.finalUntil = isNaN(startMs)
-	        ? Date.now() + SIX_HOURS
-	        : Math.min(Date.now() + SIX_HOURS, startMs + NINE_HOURS);
-	        localStorage.setItem("finalResult", JSON.stringify(result));
-	        prior = result;
-	      }
-	
-	      if (Date.now() < prior.finalUntil) {
-	        callback(null, prior);
-	        return;
-	      }
-	
-	      checkNextDate();
+	      result.dateKey = key;
+	      handle(result);
 	    });
 	  }
 	
-	  checkNextDate();
+	  // Fast path: we know the game's date, so ask for just that day
+	  if (knownKey) {
+	    fetchDate(knownKey, function (error, data) {
+	      var event;
+	      var result;
+	
+	      if (error) {
+	        callback(error);
+	        return;
+	      }
+	
+	      event = findWizardsEvent(data);
+	      result = event ? normalizeEvent(event) : null;
+	
+	      if (result) {
+	        result.dateKey = knownKey;
+	        handle(result);
+	      } else {
+	        search();
+	      }
+	    });
+	    return;
+	  }
+	
+	  search();
 	}
 	
-	function sendToWatch(result, stale) {
-	  var payload = {
+	// Built fresh every time it is sent, so a saved result never shows
+	// yesterday's wording (date vs. time) after midnight
+	function contextFor(result) {
+	  var start;
+	
+	  if (result.state === "scheduled" && result.eventDate) {
+	    start = new Date(result.eventDate);
+	    if (!isNaN(start.getTime())) {
+	      return start.toDateString() === new Date().toDateString()
+	      ? formatGameTime(start)
+	      : formatGameDay(start);
+	    }
+	  }
+	
+	  if (result.state === "final") return "FINAL";
+	
+	  return result.context || "";
+	}
+	
+	var sendSeq = 0;
+	
+	function sendToWatch(result, stale, attempt, seq) {
+	  var payload;
+	
+	  if (attempt === undefined) {
+	    sendSeq++;
+	    seq = sendSeq;
+	    attempt = 0;
+	  }
+	
+	  // a newer message has replaced this one, so don't send stale data
+	  if (seq !== sendSeq) return;
+	
+	  payload = {
 	    GAME_STATE: result.state,
 	    WAS_SCORE: result.wasScore,
 	    OPP_SCORE: result.opponentScore,
 	    OPPONENT: result.opponent,
 	    GAME_DETAIL: result.detail,
 	    IS_HOME: result.isHome ? 1 : 0,
-	    CONTEXT: result.context || " ",
+	    CONTEXT: contextFor(result) || " ",
 	    STALE: stale ? 1 : 0,
 	    RECORDS: result.records || " ",
 	    CLOCK_FORMAT: localStorage.getItem("clockFormat") === "24" ? 24 : 12
 	  };
 	
-	  console.log("Sending: " + JSON.stringify(payload));
+	  console.log("Sending (try " + (attempt + 1) + "): " + JSON.stringify(payload));
 	
 	  Pebble.sendAppMessage(
 	    payload,
@@ -433,40 +518,109 @@
 	    },
 	    function (error) {
 	      console.log("Watch message failed: " + JSON.stringify(error));
+	
+	      if (attempt < 4) {
+	        setTimeout(function () {
+	          sendToWatch(result, stale, attempt + 1, seq);
+	        }, (attempt + 1) * 5000);
+	      }
 	    }
 	  );
+	}
+	
+	function armTimer(delay) {
+	  if (refreshTimer !== null) {
+	    clearTimeout(refreshTimer);
+	  }
+	
+	  nextDueAt = Date.now() + delay;
+	  localStorage.setItem("nextDueAt", String(nextDueAt));
+	  refreshTimer = setTimeout(refresh, delay);
 	}
 	
 	function scheduleNextRefresh(result) {
 	  var mode = localStorage.getItem("refreshMode") || "live";
 	  var minutes = parseInt(localStorage.getItem("intervalMinutes"), 10) || 15;
-	  var delay = SCHEDULE_REFRESH_MS;
+	  var DAY = 24 * 60 * 60 * 1000;
+	  var delay = DAY;
+	  var untilStart;
+	  var midnight;
+	  var toMidnight;
 	
 	  if (mode === "interval") {
 	    delay = minutes * 60 * 1000;
 	  } else if (result && result.state === "live") {
 	    delay = LIVE_REFRESH_MS;
 	  } else if (result && result.state === "scheduled" && result.eventDate) {
-	    var untilStart = new Date(result.eventDate).getTime() - Date.now();
+	    untilStart = new Date(result.eventDate).getTime() - Date.now();
+	    midnight = new Date();
+	    midnight.setHours(24, 0, 0, 0);
+	    toMidnight = midnight.getTime() - Date.now() + 60 * 1000;
+	
 	    if (untilStart <= 0) delay = LIVE_REFRESH_MS;
-	    else if (untilStart < 30 * 60 * 1000) delay = Math.max(untilStart, 60 * 1000);
-	    else if (untilStart < 24 * 60 * 60 * 1000) delay = 30 * 60 * 1000;
-	    else delay = 3 * 60 * 60 * 1000;
+	    else if (untilStart <= 30 * 60 * 1000) delay = Math.max(untilStart, 60 * 1000);
+	    else delay = Math.min(untilStart - 30 * 60 * 1000, toMidnight);
 	  } else if (result && result.state === "final" && result.finalUntil) {
-	    delay = Math.min(SCHEDULE_REFRESH_MS, Math.max(result.finalUntil - Date.now() + 1000, 60 * 1000));
+	    delay = Math.max(result.finalUntil - Date.now() + 1000, 60 * 1000);
+	  } else if (result && result.state === "none") {
+	    delay = 3 * DAY;
 	  }
 	
-	  if (refreshTimer !== null) {
-	    clearTimeout(refreshTimer);
+	  armTimer(delay);
+	}
+	
+	// Returns null when there is nothing trustworthy saved
+	function loadSavedState() {
+	  var raw = localStorage.getItem("lastResult");
+	  var requestAt = parseInt(localStorage.getItem("lastRequestAt"), 10);
+	  var due = parseInt(localStorage.getItem("nextDueAt"), 10);
+	  var result;
+	
+	  if (!raw || isNaN(requestAt) || isNaN(due)) return null;
+	  if (requestAt > Date.now() + 60000) return null;
+	
+	  try {
+	    result = JSON.parse(raw);
+	  } catch (e) {
+	    return null;
 	  }
 	
-	  refreshTimer = setTimeout(refresh, delay);
+	  if (!result || !result.state) return null;
+	
+	  return { result: result, due: due };
+	}
+	
+	function startup() {
+	  var saved = loadSavedState();
+	  var now = Date.now();
+	
+	  if (!saved) {
+	    console.log("STARTUP: no saved data, full search");
+	    refresh();
+	    return;
+	  }
+	
+	  if (saved.result.state === "live" || now >= saved.due) {
+	    console.log("STARTUP: saved data is live or due, refreshing");
+	    refresh();
+	    return;
+	  }
+	
+	  console.log("STARTUP: using saved data, next request in " +
+	  Math.round((saved.due - now) / 1000) + "s");
+	  lastResult = saved.result;
+	  sendToWatch(lastResult);
+	  armTimer(saved.due - now);
 	}
 	
 	function refresh() {
-	  if (requestInProgress) return;
+	  if (requestInProgress && Date.now() - requestStartedAt < 30000) return;
 	
 	  requestInProgress = true;
+	  requestStartedAt = Date.now();
+	
+	  // Safety net: if this request never comes back, try again soon
+	  armTimer(lastResult && lastResult.state === "live" ? LIVE_REFRESH_MS : 2 * 60 * 1000);
 	
 	  getWizardsGame(function (error, result) {
 	    requestInProgress = false;
@@ -476,19 +630,15 @@
 	
 	      if (lastResult) {
 	        sendToWatch(lastResult, true);
-	      }
-	
-	      // scheduleNextRefresh(lastResult);
-	      if (lastResult) {
-	        scheduleNextRefresh(lastResult);
+	        armTimer(lastResult.state === "live" ? LIVE_REFRESH_MS : 5 * 60 * 1000);
 	      } else {
-	        if (refreshTimer !== null) clearTimeout(refreshTimer);
-	        refreshTimer = setTimeout(refresh, 900 * 1000);
+	        armTimer(2 * 60 * 1000);
 	      }
 	      return;
 	    }
 	
 	    lastResult = result;
+	    localStorage.setItem("lastResult", JSON.stringify(result));
 	    sendToWatch(result);
 	    scheduleNextRefresh(result);
 	  });
@@ -496,12 +646,20 @@
 	
 	Pebble.addEventListener("ready", function () {
 	  console.log("Wizards watchface companion ready");
-	  refresh();
+	  startup();
 	});
 	
 	Pebble.addEventListener("appmessage", function (event) {
-	  if (event.payload && event.payload.REFRESH_NOW) {
+	  var kind = event.payload ? event.payload.REFRESH_NOW : undefined;
+	  var overdue = Date.now() >= nextDueAt - 5000;
+	
+	  console.log("From watch: " + JSON.stringify(event.payload) + " overdue=" + overdue);
+	
+	  if (overdue || !lastResult) {
 	    refresh();
+	  } else if (kind === 1) {
+	    // watch reconnected: just resend what we have, no request
+	    sendToWatch(lastResult);
 	  }
 	});
 
