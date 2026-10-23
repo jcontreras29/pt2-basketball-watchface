@@ -303,7 +303,8 @@ function draw() {
 watch.addEventListener("minutechange", () => {
 	draw();
 
-	const every = gameState === "live" ? 5 * 60 * 1000 : 30 * 60 * 1000;
+	const every = gameState === "live" ? 60 * 1000
+		: (gameState === "scheduled" ? 5 * 60 * 1000 : 30 * 60 * 1000);
 	if (phoneConnected && Date.now() - lastPingAt >= every - 5000) {
 		lastPingAt = Date.now();
 		console.log("safety ping to phone");
