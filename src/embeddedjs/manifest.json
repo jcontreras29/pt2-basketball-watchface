@@ -5,5 +5,14 @@
 	],
 	"modules": {
 		"*": "./main"
+	},
+	"ffi": {
+		"sources": ["./quiet.c"],
+		"functions": {
+			"quietTimeActive": {
+				"arguments": [],
+				"returns": "int32_t"
+			}
+		}
 	}
 }

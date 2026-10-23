@@ -137,6 +137,26 @@ function drawDivider(y) {
 	render.fillRectangle(white, 4, y + 4, render.width - 8, 1);
 }
 
+function quietTimeOn() {
+	try {
+		return Natives.quietTimeActive() === 1;
+	} catch (e) {
+		console.log("quiet time check failed: " + e);
+		return false;
+	}
+}
+
+// Muted speaker, 14x14, top-left at (x, y)
+function drawQuietIcon(x, y) {
+	render.fillRectangle(gray, x + 1, y + 4, 4, 6);
+	for (let i = 0; i < 4; i++) {
+		render.fillRectangle(gray, x + 5 + i, y + 3 - i, 1, 8 + 2 * i);
+	}
+	for (let i = 0; i < 7; i++) {
+		render.fillRectangle(red, x + 12 - 2 * i, y + 2 * i, 2, 2);
+	}
+}
+
 function draw() {
 	const now = new Date();
 
@@ -228,6 +248,8 @@ function draw() {
 			clockY + font.height - bottomFontSmall.height - 10
 		);
 	}
+
+	if (quietTimeOn()) drawQuietIcon(6, areaTop + 2);
 
 	// Bottom section
 	// render.fillRectangle(red, 4, dividerY, render.width - 8, 2);
