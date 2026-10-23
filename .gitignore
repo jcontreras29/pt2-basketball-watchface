@@ -1,3 +1,5 @@
 build/
 .lock-waf*
 node_modules/
+CLAUDE.md
+src/c/mc.ffi.c
