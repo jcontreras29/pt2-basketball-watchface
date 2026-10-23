@@ -15,6 +15,20 @@ Pebble.addEventListener('webviewclosed', function (e) {
 
   if (settings.CLOCK_FORMAT) localStorage.setItem("clockFormat", settings.CLOCK_FORMAT.value);
 
+  var team = settings.TEAM && TEAMS[settings.TEAM.value] ? settings.TEAM.value : myTeam();
+  if (team !== myTeam()) {
+    localStorage.setItem("team", team);
+    // Everything saved so far belongs to the old team
+    localStorage.removeItem("finalResult");
+    localStorage.removeItem("gameDateKey");
+    localStorage.removeItem("lastResult");
+    localStorage.removeItem("nextDueAt");
+    lastResult = null;
+    requestInProgress = false;
+    refresh();
+    return;
+  }
+
   if (lastResult) {
     sendToWatch(lastResult);
     scheduleNextRefresh(lastResult);
@@ -36,6 +50,30 @@ var SCOREBOARD_URL =
 
   var SIX_HOURS = 6 * 60 * 60 * 1000;
   var NINE_HOURS = 9 * 60 * 60 * 1000;
+
+// ESPN abbreviation: [background, accent], as 0xRRGGBB
+var TEAMS = {
+  ATL: [0x26282A, 0xE03A3E], BOS: [0x007A33, 0xBA9653],
+  BKN: [0x000000, 0xFFFFFF], CHA: [0x1D1160, 0x00788C],
+  CHI: [0x000000, 0xCE1141], CLE: [0x860038, 0xFDBB30],
+  DAL: [0x002B5E, 0x00538C], DEN: [0x0E2240, 0xFEC524],
+  DET: [0x1D42BA, 0xC8102E], GS: [0x1D428A, 0xFFC72C],
+  HOU: [0x000000, 0xCE1141], IND: [0x002D62, 0xFDBB30],
+  LAC: [0x1D428A, 0xC8102E], LAL: [0x552583, 0xFDB927],
+  MEM: [0x12173F, 0x5D76A9], MIA: [0x000000, 0x98002E],
+  MIL: [0x00471B, 0xEEE1C6], MIN: [0x0C2340, 0x78BE20],
+  NO: [0x0C2340, 0xB4975A], NY: [0x006BB6, 0xF58426],
+  OKC: [0x002D62, 0xEF3B24], ORL: [0x0077C0, 0xC4CED4],
+  PHI: [0x006BB6, 0xED174C], PHX: [0x1D1160, 0xE56020],
+  POR: [0x000000, 0xE03A3E], SAC: [0x5A2D81, 0x63727A],
+  SA: [0x000000, 0xC4CED4], TOR: [0x000000, 0xCE1141],
+  UTAH: [0x002B5C, 0xF9A01B], WSH: [0x071A35, 0xD22630]
+};
+
+function myTeam() {
+  var team = localStorage.getItem("team");
+  return team && TEAMS[team] ? team : "WSH";
+}
   var WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
   var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
 "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -96,7 +134,7 @@ function yyyymmdd(date) {
   return String(date.getFullYear()) + month + day;
 }
 
-function findWizardsEvent(data) {
+function findTeamEvent(data, team) {
   var events = data.events || [];
   var i;
   var j;
@@ -110,7 +148,7 @@ function findWizardsEvent(data) {
     competitors = events[i].competitions[0].competitors || [];
 
     for (j = 0; j < competitors.length; j++) {
-      if (competitors[j].team && competitors[j].team.abbreviation === "WSH") {
+      if (competitors[j].team && competitors[j].team.abbreviation === team) {
         return events[i];
       }
     }
@@ -119,10 +157,10 @@ function findWizardsEvent(data) {
   return null;
 }
 
-function normalizeEvent(event) {
+function normalizeEvent(event, team) {
   var competition = event.competitions[0];
   var teams = competition.competitors || [];
-  var wizards = null;
+  var mine = null;
   var opponent = null;
   var statusInfo = competition.status || {};
   var status = statusInfo.type || {};
@@ -136,14 +174,14 @@ function normalizeEvent(event) {
   for (i = 0; i < teams.length; i++) {
     if (!teams[i].team) continue;
 
-    if (teams[i].team.abbreviation === "WSH") {
-      wizards = teams[i];
+    if (teams[i].team.abbreviation === team) {
+      mine = teams[i];
     } else {
       opponent = teams[i];
     }
   }
 
-  if (!wizards || !opponent) return null;
+  if (!mine || !opponent) return null;
 
   if (status.state === "in") {
     state = "live";
@@ -174,7 +212,7 @@ function normalizeEvent(event) {
     }
   }
 
-  var wRec = recordOf(wizards);
+  var wRec = recordOf(mine);
   var oRec = recordOf(opponent);
   var recordText = "";
 
@@ -184,14 +222,14 @@ function normalizeEvent(event) {
 
   return {
     state: state,
-    wasScore: Number(wizards.score || 0),
+    wasScore: Number(mine.score || 0),
     opponentScore: Number(opponent.score || 0),
     opponent: opponent.team.abbreviation || "???",
     detail: detail,
     context: context,
     eventId: event.id || "",
     eventDate: event.date || "",
-    isHome: wizards.homeAway === "home",
+    isHome: mine.homeAway === "home",
     records: recordText
   };
 }
@@ -256,7 +294,7 @@ function finishFinal(result, callback, continueSearch) {
   }
 }
 
-function getWizardsGame(callback) {
+function getTeamGame(team, callback) {
   var now = new Date();
   var offset = 0;
   var stored = loadStoredFinal();
@@ -321,14 +359,14 @@ function getWizardsGame(callback) {
         return;
       }
 
-      event = findWizardsEvent(data);
+      event = findTeamEvent(data, team);
 
       if (!event) {
         search();
         return;
       }
 
-      result = normalizeEvent(event);
+      result = normalizeEvent(event, team);
 
       if (!result) {
         search();
@@ -351,8 +389,8 @@ function getWizardsGame(callback) {
         return;
       }
 
-      event = findWizardsEvent(data);
-      result = event ? normalizeEvent(event) : null;
+      event = findTeamEvent(data, team);
+      result = event ? normalizeEvent(event, team) : null;
 
       if (result) {
         result.dateKey = knownKey;
@@ -390,6 +428,7 @@ var sendSeq = 0;
 
 function sendToWatch(result, stale, attempt, seq) {
   var payload;
+  var team = myTeam();
 
   if (attempt === undefined) {
     sendSeq++;
@@ -410,7 +449,10 @@ function sendToWatch(result, stale, attempt, seq) {
     CONTEXT: contextFor(result) || " ",
     STALE: stale ? 1 : 0,
     RECORDS: result.records || " ",
-    CLOCK_FORMAT: localStorage.getItem("clockFormat") === "24" ? 24 : 12
+    CLOCK_FORMAT: localStorage.getItem("clockFormat") === "24" ? 24 : 12,
+    TEAM: team,
+    TEAM_BG: TEAMS[team][0],
+    TEAM_ACCENT: TEAMS[team][1]
   };
 
   console.log("Sending (try " + (attempt + 1) + "): " + JSON.stringify(payload));
@@ -418,7 +460,7 @@ function sendToWatch(result, stale, attempt, seq) {
   Pebble.sendAppMessage(
     payload,
     function () {
-      console.log("Wizards update delivered");
+      console.log("Score update delivered");
     },
     function (error) {
       console.log("Watch message failed: " + JSON.stringify(error));
@@ -526,8 +568,13 @@ function refresh() {
   // Safety net: if this request never comes back, try again soon
   armTimer(lastResult && lastResult.state === "live" ? LIVE_REFRESH_MS : 2 * 60 * 1000);
 
-  getWizardsGame(function (error, result) {
+  var team = myTeam();
+
+  getTeamGame(team, function (error, result) {
     requestInProgress = false;
+
+    // The team was changed while this request was out
+    if (team !== myTeam()) return;
 
     if (error) {
       console.log("Scoreboard error: " + String(error));
@@ -549,7 +596,7 @@ function refresh() {
 }
 
 Pebble.addEventListener("ready", function () {
-  console.log("Wizards watchface companion ready");
+  console.log("NBA watchface companion ready");
   startup();
 });
 

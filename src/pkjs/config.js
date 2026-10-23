@@ -1,7 +1,54 @@
 module.exports = [
   {
     "type": "heading",
-    "defaultValue": "Wizards Watchface"
+    "defaultValue": "NBA Watchface"
+  },
+  {
+    "type": "section",
+    "items": [
+      {
+        "type": "heading",
+        "defaultValue": "Team"
+      },
+      {
+        "type": "select",
+        "messageKey": "TEAM",
+        "label": "Favorite Team",
+        "defaultValue": "WSH",
+        "options": [
+          { "label": "Atlanta Hawks", "value": "ATL" },
+          { "label": "Boston Celtics", "value": "BOS" },
+          { "label": "Brooklyn Nets", "value": "BKN" },
+          { "label": "Charlotte Hornets", "value": "CHA" },
+          { "label": "Chicago Bulls", "value": "CHI" },
+          { "label": "Cleveland Cavaliers", "value": "CLE" },
+          { "label": "Dallas Mavericks", "value": "DAL" },
+          { "label": "Denver Nuggets", "value": "DEN" },
+          { "label": "Detroit Pistons", "value": "DET" },
+          { "label": "Golden State Warriors", "value": "GS" },
+          { "label": "Houston Rockets", "value": "HOU" },
+          { "label": "Indiana Pacers", "value": "IND" },
+          { "label": "LA Clippers", "value": "LAC" },
+          { "label": "Los Angeles Lakers", "value": "LAL" },
+          { "label": "Memphis Grizzlies", "value": "MEM" },
+          { "label": "Miami Heat", "value": "MIA" },
+          { "label": "Milwaukee Bucks", "value": "MIL" },
+          { "label": "Minnesota Timberwolves", "value": "MIN" },
+          { "label": "New Orleans Pelicans", "value": "NO" },
+          { "label": "New York Knicks", "value": "NY" },
+          { "label": "Oklahoma City Thunder", "value": "OKC" },
+          { "label": "Orlando Magic", "value": "ORL" },
+          { "label": "Philadelphia 76ers", "value": "PHI" },
+          { "label": "Phoenix Suns", "value": "PHX" },
+          { "label": "Portland Trail Blazers", "value": "POR" },
+          { "label": "Sacramento Kings", "value": "SAC" },
+          { "label": "San Antonio Spurs", "value": "SA" },
+          { "label": "Toronto Raptors", "value": "TOR" },
+          { "label": "Utah Jazz", "value": "UTAH" },
+          { "label": "Washington Wizards", "value": "WSH" }
+        ]
+      }
+    ]
   },
   {
     "type": "section",

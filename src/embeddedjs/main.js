@@ -4,13 +4,24 @@ import Message from "pebble/message";
 
 const render = new Poco(screen);
 
-const navy = render.makeColor(7, 26, 53);
 const red = render.makeColor(210, 38, 48);
 const white = render.makeColor(255, 255, 255);
 const gray = render.makeColor(170, 180, 195);
 const dimGray = render.makeColor(110, 120, 135);
 const green = render.makeColor(80, 200, 100);
-const panel = render.makeColor(18, 44, 86);
+
+// Team colors, replaced by whatever the phone sends (Wizards until then)
+let teamAbbr = "WSH";
+let background, accent, panel;
+
+function setTeamColors(bgHex, accentHex) {
+	const r = (bgHex >> 16) & 0xFF, g = (bgHex >> 8) & 0xFF, b = bgHex & 0xFF;
+	background = render.makeColor(r, g, b);
+	accent = render.makeColor((accentHex >> 16) & 0xFF, (accentHex >> 8) & 0xFF, accentHex & 0xFF);
+	// Panel is the background lightened by 1/8
+	panel = render.makeColor(r + ((255 - r) >> 3), g + ((255 - g) >> 3), b + ((255 - b) >> 3));
+}
+setTeamColors(0x071A35, 0xD22630);
 
 // const font = new render.Font("Bitham-Bold", 42);
 const font = new render.Font("Roboto-Bold", 49);
@@ -72,7 +83,9 @@ function requestRefresh(kind) {
 }
 
 const message = new Message({
-	keys: ["GAME_STATE", "WAS_SCORE", "OPP_SCORE", "OPPONENT", "GAME_DETAIL", "IS_HOME", "CONTEXT", "STALE", "RECORDS", "CLOCK_FORMAT", "REFRESH_NOW"],
+	// Keys map to IDs by position (10000 + index), so this must match
+	// package.json messageKeys exactly, in the same order
+	keys: ["GAME_STATE", "WAS_SCORE", "OPP_SCORE", "OPPONENT", "GAME_DETAIL", "IS_HOME", "CONTEXT", "STALE", "RECORDS", "CLOCK_FORMAT", "REFRESH_NOW", "REFRESH_MODE", "INTERVAL_MIN", "TEAM", "TEAM_BG", "TEAM_ACCENT"],
 	onReadable() {
 		const msg = this.read();
 		const state = msg.get("GAME_STATE");
@@ -91,16 +104,22 @@ const message = new Message({
 		oppScore = opp;
 		oppName = opponent;
 
+		const team = msg.get("TEAM");
+		if (team) teamAbbr = team;
+		const teamBg = msg.get("TEAM_BG");
+		const teamAccent = msg.get("TEAM_ACCENT");
+		if (teamBg !== undefined && teamAccent !== undefined) setTeamColors(teamBg, teamAccent);
+
 		const clockFormat = msg.get("CLOCK_FORMAT");
 		if (clockFormat !== undefined) clock24 = (clockFormat === 24);
 		// const records = msg.get("RECORDS");
 		// recordsText = (state === "scheduled" && records && records !== " ") ? records : "";
 
 		if (state === "live" || state === "final") {
-			bottomText = "WSH " + was + "-" + opp + " " + opponent;
+			bottomText = teamAbbr + " " + was + "-" + opp + " " + opponent;
 		} else if (state === "scheduled") {
 			const records = msg.get("RECORDS");
-			let text = "WSH " + (isHome ? "vs" : "@") + " " + opponent;
+			let text = teamAbbr + " " + (isHome ? "vs" : "@") + " " + opponent;
 			if (records && records.indexOf("|") !== -1) {
 				const parts = records.split("|");
 				text = "(" + parts[0] + ") " + text + " (" + parts[1] + ")";
@@ -133,7 +152,7 @@ phoneConnected = !!watch.connected.app;
 
 
 function drawDivider(y) {
-	render.fillRectangle(red, 4, y, render.width - 8, 3);
+	render.fillRectangle(accent, 4, y, render.width - 8, 3);
 	render.fillRectangle(white, 4, y + 4, render.width - 8, 1);
 }
 
@@ -222,7 +241,7 @@ function draw() {
 
 	render.begin();
 
-	render.fillRectangle(navy, 0, 0, render.width, render.height);
+	render.fillRectangle(background, 0, 0, render.width, render.height);
 
 	// Header
 	render.drawText(date, headerFont, white, 4, 4);
@@ -273,7 +292,7 @@ function draw() {
 		const wasColor = dim ? dimGray : ((inPlay && wasScore < oppScore) ? gray : white);
 		const oppColor = dim ? dimGray : ((inPlay && oppScore < wasScore) ? gray : white);
 		const parts = [
-			["WSH ", baseColor],
+			[teamAbbr + " ", baseColor],
 			[String(wasScore), wasColor],
 			["-", baseColor],
 			[String(oppScore), oppColor],

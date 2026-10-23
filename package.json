@@ -1,7 +1,7 @@
 {
   "name": "wizards-watchface",
   "author": "jcontreras29",
-  "version": "1.61.0",
+  "version": "2.1.0",
   "keywords": [
     "pebble-app"
   ],
@@ -11,7 +11,7 @@
     "@rebble/clay": "^1.1.0"
   },
   "pebble": {
-    "displayName": "wizards-watchface",
+    "displayName": "NBA Watchface",
     "uuid": "6e16dae9-de6a-4541-b383-df4333562cd8",
     "projectType": "moddable",
     "sdkVersion": "3",
@@ -36,7 +36,10 @@
       "CLOCK_FORMAT",
       "REFRESH_NOW",
       "REFRESH_MODE",
-      "INTERVAL_MIN"
+      "INTERVAL_MIN",
+      "TEAM",
+      "TEAM_BG",
+      "TEAM_ACCENT"
     ],
     "resources": {
       "media": []
