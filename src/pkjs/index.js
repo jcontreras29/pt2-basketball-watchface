@@ -15,6 +15,16 @@ Pebble.addEventListener('webviewclosed', function (e) {
 
   if (settings.CLOCK_FORMAT) localStorage.setItem("clockFormat", settings.CLOCK_FORMAT.value);
 
+  var city = settings.WEATHER_CITY ? String(settings.WEATHER_CITY.value || "").trim() : weatherCity();
+  var units = settings.WEATHER_UNITS && settings.WEATHER_UNITS.value === "C" ? "C" : "F";
+  if (city !== weatherCity() || units !== weatherUnits()) {
+    localStorage.setItem("weatherCity", city);
+    localStorage.setItem("weatherUnits", units);
+    localStorage.removeItem("lastWeather");
+    weatherInProgress = false;
+    refreshWeather();
+  }
+
   var team = settings.TEAM && TEAMS[settings.TEAM.value] ? settings.TEAM.value : myTeam();
   if (team !== myTeam()) {
     localStorage.setItem("team", team);
@@ -49,7 +59,6 @@ var SCOREBOARD_URL =
   var nextDueAt = 0;
 
   var SIX_HOURS = 6 * 60 * 60 * 1000;
-  var NINE_HOURS = 9 * 60 * 60 * 1000;
 
 // ESPN abbreviation: [background, accent], as 0xRRGGBB
 var TEAMS = {
@@ -277,12 +286,19 @@ function fetchDate(date, callback) {
 function finishFinal(result, callback, continueSearch) {
   var prior = loadStoredFinal();
   var startMs;
+  var until;
 
   if (!prior || prior.eventId !== result.eventId) {
     startMs = new Date(result.eventDate).getTime();
-    result.finalUntil = isNaN(startMs)
-    ? Date.now() + SIX_HOURS
-    : Math.min(Date.now() + SIX_HOURS, startMs + NINE_HOURS);
+    if (isNaN(startMs)) {
+      result.finalUntil = Date.now() + SIX_HOURS;
+    } else {
+      // Keep the final up until 8:30 AM the day after tipoff
+      until = new Date(startMs);
+      until.setDate(until.getDate() + 1);
+      until.setHours(8, 30, 0, 0);
+      result.finalUntil = until.getTime();
+    }
     localStorage.setItem("finalResult", JSON.stringify(result));
     prior = result;
   }
@@ -595,9 +611,299 @@ function refresh() {
   });
 }
 
+// Weather from Open-Meteo (no API key). Only the city typed in settings is
+// sent; the device location is never used.
+
+var GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
+var FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
+var WEATHER_REFRESH_MS = 30 * 60 * 1000;
+var WEATHER_RETRY_MS = 10 * 60 * 1000;
+
+var weatherTimer = null;
+var weatherDueAt = 0;
+var weatherInProgress = false;
+var weatherSeq = 0;
+
+var US_STATES = {
+  AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
+  CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia",
+  FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois",
+  IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana",
+  ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan",
+  MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana",
+  NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey",
+  NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota",
+  OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania",
+  RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota",
+  TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia",
+  WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming"
+};
+
+function weatherCity() {
+  return localStorage.getItem("weatherCity") || "";
+}
+
+function weatherUnits() {
+  return localStorage.getItem("weatherUnits") === "C" ? "C" : "F";
+}
+
+// Lowercase letters only, so "D.C." and "dc" compare equal
+function squash(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z]/g, "");
+}
+
+function getJSON(url, callback) {
+  var xhr = new XMLHttpRequest();
+
+  xhr.open("GET", url, true);
+  xhr.timeout = 15000;
+
+  xhr.onload = function () {
+    var data;
+
+    if (xhr.status < 200 || xhr.status >= 300) {
+      callback(new Error("HTTP " + xhr.status));
+      return;
+    }
+
+    try {
+      data = JSON.parse(xhr.responseText);
+    } catch (error) {
+      callback(error);
+      return;
+    }
+
+    callback(null, data);
+  };
+
+  xhr.onerror = function () {
+    callback(new Error("network error"));
+  };
+
+  xhr.ontimeout = function () {
+    callback(new Error("timed out"));
+  };
+
+  xhr.send();
+}
+
+// "City" or "City, State/Country". Calls back with null if nothing matched.
+function geocode(city, callback) {
+  var cached = null;
+  var comma = city.indexOf(",");
+  var name = (comma === -1 ? city : city.slice(0, comma)).trim();
+  var qualifier = comma === -1 ? "" : city.slice(comma + 1).trim();
+  var wanted = [];
+
+  try {
+    cached = JSON.parse(localStorage.getItem("weatherPlace"));
+  } catch (e) {
+    cached = null;
+  }
+
+  if (cached && cached.city === city) {
+    callback(null, cached);
+    return;
+  }
+
+  if (qualifier) {
+    wanted.push(squash(qualifier));
+    if (US_STATES[qualifier.toUpperCase()]) wanted.push(squash(US_STATES[qualifier.toUpperCase()]));
+    if (qualifier.toUpperCase() === "DC") wanted.push("washingtondc");
+  }
+
+  getJSON(GEOCODE_URL + "?name=" + encodeURIComponent(name) + "&count=10&language=en&format=json",
+    function (error, data) {
+      var results;
+      var place;
+      var i;
+      var j;
+      var fields;
+
+      if (error) {
+        callback(error);
+        return;
+      }
+
+      results = data.results || [];
+      if (!results.length) {
+        callback(null, null);
+        return;
+      }
+
+      place = results[0];
+
+      search:
+      for (i = 0; i < results.length; i++) {
+        fields = [squash(results[i].admin1), squash(results[i].country), squash(results[i].country_code)];
+        for (j = 0; j < wanted.length; j++) {
+          if (fields[0].indexOf(wanted[j]) === 0 || fields[1].indexOf(wanted[j]) === 0 ||
+              fields[2] === wanted[j]) {
+            place = results[i];
+            break search;
+          }
+        }
+      }
+
+      console.log("Weather city: " + place.name + ", " + (place.admin1 || "") + ", " + (place.country_code || ""));
+
+      place = { city: city, lat: place.latitude, lon: place.longitude };
+      localStorage.setItem("weatherPlace", JSON.stringify(place));
+      callback(null, place);
+    });
+}
+
+// WMO weather code to the watch's icon number
+function weatherIcon(code) {
+  if (code <= 1) return 0;                     // clear
+  if (code === 2) return 1;                    // partly cloudy
+  if (code === 3) return 2;                    // cloudy
+  if (code === 45 || code === 48) return 3;    // fog
+  if (code >= 95) return 6;                    // thunderstorm
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 5;  // snow
+  return 4;                                    // drizzle, rain, showers
+}
+
+// weather === null tells the watch to hide the weather
+function sendWeather(weather, attempt, seq) {
+  var payload;
+
+  if (attempt === undefined) {
+    weatherSeq++;
+    seq = weatherSeq;
+    attempt = 0;
+  }
+
+  if (seq !== weatherSeq) return;
+
+  payload = weather
+  ? { WEATHER_TEMP: weather.temp, WEATHER_ICON: weather.icon, WEATHER_UNITS: weather.units }
+  : { WEATHER_TEMP: 0, WEATHER_ICON: -1, WEATHER_UNITS: weatherUnits() };
+
+  console.log("Sending weather (try " + (attempt + 1) + "): " + JSON.stringify(payload));
+
+  Pebble.sendAppMessage(
+    payload,
+    function () {},
+    function (error) {
+      console.log("Weather message failed: " + JSON.stringify(error));
+
+      if (attempt < 4) {
+        setTimeout(function () {
+          sendWeather(weather, attempt + 1, seq);
+        }, (attempt + 1) * 5000);
+      }
+    }
+  );
+}
+
+function armWeatherTimer(delay) {
+  if (weatherTimer !== null) {
+    clearTimeout(weatherTimer);
+    weatherTimer = null;
+  }
+
+  if (delay === null) {
+    weatherDueAt = Infinity;
+    return;
+  }
+
+  weatherDueAt = Date.now() + delay;
+  weatherTimer = setTimeout(refreshWeather, delay);
+}
+
+function refreshWeather() {
+  var city = weatherCity();
+  var units = weatherUnits();
+
+  if (!city) {
+    armWeatherTimer(null);
+    sendWeather(null);
+    return;
+  }
+
+  if (weatherInProgress) return;
+  weatherInProgress = true;
+
+  // Safety net: if a request never comes back, try again later
+  armWeatherTimer(WEATHER_RETRY_MS);
+
+  geocode(city, function (error, place) {
+    if (city !== weatherCity()) return;
+
+    if (error) {
+      weatherInProgress = false;
+      console.log("Weather geocode error: " + String(error));
+      return;
+    }
+
+    if (!place) {
+      weatherInProgress = false;
+      console.log("Weather: no city found for \"" + city + "\"");
+      armWeatherTimer(null);
+      sendWeather(null);
+      return;
+    }
+
+    getJSON(FORECAST_URL + "?latitude=" + place.lat + "&longitude=" + place.lon +
+      "&current=temperature_2m,weather_code&temperature_unit=" +
+      (units === "C" ? "celsius" : "fahrenheit"),
+      function (error, data) {
+        var current;
+        var weather;
+
+        // Settings changed while this request was out
+        if (city !== weatherCity() || units !== weatherUnits()) return;
+
+        weatherInProgress = false;
+        current = data && data.current;
+
+        if (error || !current || typeof current.temperature_2m !== "number") {
+          console.log("Weather error: " + String(error || "no current conditions"));
+          return;
+        }
+
+        weather = {
+          city: city,
+          units: units,
+          temp: Math.round(current.temperature_2m),
+          icon: weatherIcon(current.weather_code),
+          at: Date.now()
+        };
+
+        localStorage.setItem("lastWeather", JSON.stringify(weather));
+        sendWeather(weather);
+        armWeatherTimer(WEATHER_REFRESH_MS);
+      });
+  });
+}
+
+// Resend recent saved weather, or fetch new weather if there is none
+function syncWeather() {
+  var saved = null;
+  var age;
+
+  try {
+    saved = JSON.parse(localStorage.getItem("lastWeather"));
+  } catch (e) {
+    saved = null;
+  }
+
+  age = saved ? Date.now() - saved.at : Infinity;
+
+  if (saved && saved.city === weatherCity() && saved.units === weatherUnits() &&
+      age >= 0 && age < WEATHER_REFRESH_MS) {
+    sendWeather(saved);
+    armWeatherTimer(WEATHER_REFRESH_MS - age);
+  } else {
+    refreshWeather();
+  }
+}
+
 Pebble.addEventListener("ready", function () {
   console.log("NBA watchface companion ready");
   startup();
+  syncWeather();
 });
 
 Pebble.addEventListener("appmessage", function (event) {
@@ -612,4 +918,6 @@ Pebble.addEventListener("appmessage", function (event) {
     // watch reconnected: just resend what we have, no request
     sendToWatch(lastResult);
   }
+
+  if (kind === 1 || Date.now() >= weatherDueAt) syncWeather();
 });

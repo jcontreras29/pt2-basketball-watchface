@@ -39,11 +39,29 @@
       "INTERVAL_MIN",
       "TEAM",
       "TEAM_BG",
-      "TEAM_ACCENT"
+      "TEAM_ACCENT",
+      "WEATHER_CITY",
+      "WEATHER_UNITS",
+      "WEATHER_TEMP",
+      "WEATHER_ICON"
     ],
     "resources": {
       "media": []
     },
-    "capabilities": [ "configurable" ]
+    "capabilities": [ "configurable" ],
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "site.api.espn.com",
+            "geocoding-api.open-meteo.com",
+            "api.open-meteo.com"
+          ]
+        },
+        "reason": "To get your team's scores and your city's weather",
+        "required": true
+      }
+    ]
   }
 }

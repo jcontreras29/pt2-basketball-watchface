@@ -55,6 +55,40 @@ module.exports = [
     "items": [
       {
         "type": "heading",
+        "defaultValue": "Weather"
+      },
+      {
+        "type": "input",
+        "messageKey": "WEATHER_CITY",
+        "label": "City",
+        "defaultValue": "",
+        "description":
+          "<strong>Format matters.</strong> Use <strong>City, State</strong> or " +
+          "<strong>City, Country</strong>, with a comma.<br>" +
+          "&#10004; Washington, DC &nbsp; &#10004; Paris, FR &nbsp; &#10004; Springfield, IL<br>" +
+          "&#10008; washington dc (no comma, so the city isn't found)<br>" +
+          "Leave blank to hide the weather. Your location is never used.",
+        "attributes": {
+          "placeholder": "e.g. Washington, DC"
+        }
+      },
+      {
+        "type": "radiogroup",
+        "messageKey": "WEATHER_UNITS",
+        "label": "Temperature",
+        "defaultValue": "F",
+        "options": [
+          { "label": "°F (Fahrenheit)", "value": "F" },
+          { "label": "°C (Celsius)", "value": "C" }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "section",
+    "items": [
+      {
+        "type": "heading",
         "defaultValue": "Score Updates"
       },
       {
