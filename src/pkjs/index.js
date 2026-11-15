@@ -753,15 +753,28 @@ function geocode(city, callback) {
     });
 }
 
-// WMO weather code to the watch's icon number
-function weatherIcon(code) {
-  if (code <= 1) return 0;                     // clear
-  if (code === 2) return 1;                    // partly cloudy
+// WMO weather code to the watch's icon number (isDay 0 = after sunset: moon instead of sun)
+function weatherIcon(code, isDay) {
+  var night = isDay === 0;
+  if (code <= 1) return night ? 7 : 0;         // clear
+  if (code === 2) return night ? 8 : 1;        // partly cloudy
   if (code === 3) return 2;                    // cloudy
   if (code === 45 || code === 48) return 3;    // fog
   if (code >= 95) return 6;                    // thunderstorm
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 5;  // snow
   return 4;                                    // drizzle, rain, showers
+}
+
+// First Unix time (seconds) in the list that's still ahead, or 0
+function nextAfterNow(times) {
+  var now = Date.now() / 1000;
+  var i;
+
+  if (!times) return 0;
+  for (i = 0; i < times.length; i++) {
+    if (typeof times[i] === "number" && times[i] > now) return times[i];
+  }
+  return 0;
 }
 
 // weather === null tells the watch to hide the weather
@@ -777,8 +790,9 @@ function sendWeather(weather, attempt, seq) {
   if (seq !== weatherSeq) return;
 
   payload = weather
-  ? { WEATHER_TEMP: weather.temp, WEATHER_ICON: weather.icon, WEATHER_UNITS: weather.units }
-  : { WEATHER_TEMP: 0, WEATHER_ICON: -1, WEATHER_UNITS: weatherUnits() };
+  ? { WEATHER_TEMP: weather.temp, WEATHER_ICON: weather.icon, WEATHER_UNITS: weather.units,
+      SUN_RISE: weather.rise || 0, SUN_SET: weather.set || 0 }
+  : { WEATHER_TEMP: 0, WEATHER_ICON: -1, WEATHER_UNITS: weatherUnits(), SUN_RISE: 0, SUN_SET: 0 };
 
   console.log("Sending weather (try " + (attempt + 1) + "): " + JSON.stringify(payload));
 
@@ -846,7 +860,9 @@ function refreshWeather() {
     }
 
     getJSON(FORECAST_URL + "?latitude=" + place.lat + "&longitude=" + place.lon +
-      "&current=temperature_2m,weather_code&temperature_unit=" +
+      "&current=temperature_2m,weather_code,is_day" +
+      "&daily=sunrise,sunset&timeformat=unixtime&timezone=auto&forecast_days=2" +
+      "&temperature_unit=" +
       (units === "C" ? "celsius" : "fahrenheit"),
       function (error, data) {
         var current;
@@ -867,7 +883,9 @@ function refreshWeather() {
           city: city,
           units: units,
           temp: Math.round(current.temperature_2m),
-          icon: weatherIcon(current.weather_code),
+          icon: weatherIcon(current.weather_code, current.is_day),
+          rise: nextAfterNow(data.daily && data.daily.sunrise),
+          set: nextAfterNow(data.daily && data.daily.sunset),
           at: Date.now()
         };
 
@@ -891,8 +909,9 @@ function syncWeather() {
 
   age = saved ? Date.now() - saved.at : Infinity;
 
+  // Caches from before sunrise/sunset support have no rise time, so fetch fresh
   if (saved && saved.city === weatherCity() && saved.units === weatherUnits() &&
-      age >= 0 && age < WEATHER_REFRESH_MS) {
+      typeof saved.rise === "number" && age >= 0 && age < WEATHER_REFRESH_MS) {
     sendWeather(saved);
     armWeatherTimer(WEATHER_REFRESH_MS - age);
   } else {

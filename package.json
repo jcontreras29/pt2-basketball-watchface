@@ -1,7 +1,7 @@
 {
   "name": "wizards-watchface",
   "author": "jcontreras29",
-  "version": "2.1.0",
+  "version": "2.3.0",
   "keywords": [
     "pebble-app"
   ],
@@ -43,7 +43,9 @@
       "WEATHER_CITY",
       "WEATHER_UNITS",
       "WEATHER_TEMP",
-      "WEATHER_ICON"
+      "WEATHER_ICON",
+      "SUN_RISE",
+      "SUN_SET"
     ],
     "resources": {
       "media": []

@@ -11,6 +11,8 @@ const dimGray = render.makeColor(110, 120, 135);
 const green = render.makeColor(80, 200, 100);
 const yellow = render.makeColor(255, 200, 40);
 const blue = render.makeColor(80, 160, 255);
+const moonColor = render.makeColor(235, 235, 200);
+const orange = render.makeColor(255, 140, 40);
 
 // Team colors, replaced by whatever the phone sends (Wizards until then)
 let teamAbbr = "WSH";
@@ -56,6 +58,8 @@ let weatherTemp = 0;
 let weatherIcon = -1;		// -1 = no weather to show
 let weatherUnits = "F";
 let weatherAt = 0;
+let sunRise = 0;			// next sunrise / sunset for the weather city, Unix seconds (0 = unknown)
+let sunSet = 0;
 
 const battery = new Battery({
 	onSample() {
@@ -92,7 +96,7 @@ function requestRefresh(kind) {
 const message = new Message({
 	// Keys map to IDs by position (10000 + index), so this must match
 	// package.json messageKeys exactly, in the same order
-	keys: ["GAME_STATE", "WAS_SCORE", "OPP_SCORE", "OPPONENT", "GAME_DETAIL", "IS_HOME", "CONTEXT", "STALE", "RECORDS", "CLOCK_FORMAT", "REFRESH_NOW", "REFRESH_MODE", "INTERVAL_MIN", "TEAM", "TEAM_BG", "TEAM_ACCENT", "WEATHER_CITY", "WEATHER_UNITS", "WEATHER_TEMP", "WEATHER_ICON"],
+	keys: ["GAME_STATE", "WAS_SCORE", "OPP_SCORE", "OPPONENT", "GAME_DETAIL", "IS_HOME", "CONTEXT", "STALE", "RECORDS", "CLOCK_FORMAT", "REFRESH_NOW", "REFRESH_MODE", "INTERVAL_MIN", "TEAM", "TEAM_BG", "TEAM_ACCENT", "WEATHER_CITY", "WEATHER_UNITS", "WEATHER_TEMP", "WEATHER_ICON", "SUN_RISE", "SUN_SET"],
 	onReadable() {
 		const msg = this.read();
 
@@ -147,7 +151,10 @@ const message = new Message({
 			weatherTemp = msg.get("WEATHER_TEMP");
 			weatherUnits = msg.get("WEATHER_UNITS") === "C" ? "C" : "F";
 			weatherAt = Date.now();
-			console.log("weather=" + weatherTemp + weatherUnits + " icon=" + weatherIcon);
+			sunRise = msg.has("SUN_RISE") ? msg.get("SUN_RISE") : 0;
+			sunSet = msg.has("SUN_SET") ? msg.get("SUN_SET") : 0;
+			console.log("weather=" + weatherTemp + weatherUnits + " icon=" + weatherIcon +
+				" rise=" + sunRise + " set=" + sunSet);
 		}
 
 		draw();
@@ -233,6 +240,17 @@ function drawWeatherIcon(id, x, y) {
 		drawCloud(gray, x, y, 4);
 	} else if (id === 2) {		// cloudy
 		drawCloud(gray, x, y, 2);
+	} else if (id === 7) {		// clear night: crescent moon
+		iconRect(moonColor, x, y, 5, 1, 5, 2);
+		iconRect(moonColor, x, y, 3, 3, 4, 2);
+		iconRect(moonColor, x, y, 2, 5, 4, 6);
+		iconRect(moonColor, x, y, 3, 11, 4, 2);
+		iconRect(moonColor, x, y, 5, 13, 5, 2);
+	} else if (id === 8) {		// partly cloudy night: small moon behind a cloud
+		iconRect(moonColor, x, y, 3, 0, 4, 1);
+		iconRect(moonColor, x, y, 2, 1, 3, 2);
+		iconRect(moonColor, x, y, 1, 3, 3, 4);
+		drawCloud(gray, x, y, 4);
 	} else if (id === 3) {		// fog
 		iconRect(gray, x, y, 1, 3, 14, 2);
 		iconRect(gray, x, y, 3, 7, 12, 2);
@@ -256,6 +274,43 @@ function drawWeatherIcon(id, x, y) {
 			iconRect(yellow, x, y, 6, 13, 2, 3);
 		}
 	}
+}
+
+const SUN_ICON_SIZE = 14;
+
+// Half-sun on the horizon with an arrow above: up = sunrise (orange), down = sunset (yellow)
+function drawSunEvent(rising, x, y) {
+	const c = rising ? orange : yellow;
+	if (rising) {
+		render.fillRectangle(c, x + 6, y, 2, 1);
+		render.fillRectangle(c, x + 5, y + 1, 4, 1);
+		render.fillRectangle(c, x + 4, y + 2, 6, 1);
+		render.fillRectangle(c, x + 6, y + 3, 2, 3);
+	} else {
+		render.fillRectangle(c, x + 6, y, 2, 3);
+		render.fillRectangle(c, x + 4, y + 3, 6, 1);
+		render.fillRectangle(c, x + 5, y + 4, 4, 1);
+		render.fillRectangle(c, x + 6, y + 5, 2, 1);
+	}
+	render.fillRectangle(c, x + 5, y + 7, 4, 1);
+	render.fillRectangle(c, x + 3, y + 8, 8, 1);
+	render.fillRectangle(c, x + 2, y + 9, 10, 3);
+	render.fillRectangle(c, x, y + 12, SUN_ICON_SIZE, 2);
+}
+
+// Next sunrise or sunset that hasn't happened yet: { rising, text } or null
+function nextSunEvent() {
+	const nowSec = Date.now() / 1000;
+	let at = 0, rising = false;
+	if (sunRise > nowSec) { at = sunRise; rising = true; }
+	if (sunSet > nowSec && (!at || sunSet < at)) { at = sunSet; rising = false; }
+	if (!at) return null;
+
+	const d = new Date(at * 1000);
+	const h = d.getHours();
+	const m = d.getMinutes();
+	const hh = clock24 ? (h < 10 ? "0" + h : "" + h) : "" + (h % 12 === 0 ? 12 : h % 12);
+	return { rising, text: hh + ":" + (m < 10 ? "0" + m : "" + m) };
 }
 
 function draw() {
@@ -336,7 +391,8 @@ function draw() {
 	const areaTop = headerFont.height + 16;
 	const areaBottom = dividerY;
 	const showWeather = weatherIcon >= 0 && Date.now() - weatherAt < 3 * 60 * 60 * 1000;
-	// Digits leave empty space at the bottom of the font box, so tuck the weather up into it
+	// Digits leave empty space at the bottom of the font box; this marks where they visually end
+	// (also keeps the time's position the same as before the weather row was re-centered)
 	const weatherGap = -4;
 	const weatherRowHeight = Math.max(WEATHER_ICON_SIZE, bottomFont.height);
 	const blockHeight = font.height + (showWeather ? weatherGap + weatherRowHeight : 0);
@@ -358,11 +414,26 @@ function draw() {
 	if (showWeather) {
 		const weatherText = weatherTemp + "\u00B0" + weatherUnits;
 		const weatherTextWidth = render.getTextWidth(weatherText, bottomFont);
-		const weatherX = Math.round((render.width - (WEATHER_ICON_SIZE + 6 + weatherTextWidth)) / 2);
-		const weatherY = clockY + font.height + weatherGap;
+		const sun = nextSunEvent();
+		const sunTextWidth = sun ? render.getTextWidth(sun.text, bottomFontSmall) : 0;
+		const tempGroup = WEATHER_ICON_SIZE + 6 + weatherTextWidth;
+		const sunGroup = SUN_ICON_SIZE + 3 + sunTextWidth;
+		// With a sun time: equal gaps at the left edge, between the groups and at the right edge
+		const gap = sun ? Math.round((render.width - tempGroup - sunGroup) / 3) : 0;
+		const weatherX = sun ? gap : Math.round((render.width - tempGroup) / 2);
+		// Weather row centered between the bottom of the digits and the lower divider
+		const timeBottom = clockY + font.height + weatherGap;
+		const weatherY = timeBottom + Math.round((dividerY - timeBottom - weatherRowHeight) / 2);
 		drawWeatherIcon(weatherIcon, weatherX, weatherY + Math.round((weatherRowHeight - WEATHER_ICON_SIZE) / 2));
 		render.drawText(weatherText, bottomFont, gray, weatherX + WEATHER_ICON_SIZE + 6,
 			weatherY + Math.round((weatherRowHeight - bottomFont.height) / 2));
+
+		if (sun) {
+			const sunX = weatherX + tempGroup + gap;
+			drawSunEvent(sun.rising, sunX, weatherY + Math.round((weatherRowHeight - SUN_ICON_SIZE) / 2));
+			render.drawText(sun.text, bottomFontSmall, gray, sunX + SUN_ICON_SIZE + 3,
+				weatherY + Math.round((weatherRowHeight - bottomFontSmall.height) / 2));
+		}
 	}
 
 	if (quietTimeOn()) drawQuietIcon(6, areaTop + 2);
